@@ -647,3 +647,48 @@ fn a_merge_credits_only_the_files_it_brings_in() {
     assert_eq!(d.authors.name[d.commits.author[1] as usize], "Cy");
     assert!(!d.authors.name.iter().any(|n| n == "Bo"));
 }
+
+#[test]
+fn a_merged_unrelated_history_credits_its_first_commit() {
+    let mut f = Fixture::new();
+    f.write("a.rs", &lines(10, "a")).commit("Ann", 0, "Start");
+    let start = f.repo.head_id().unwrap();
+    let tree = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(p, c)| (p.to_string(), c.to_string()))
+            .collect()
+    };
+    let (x, y0, y1, a) = (lines(20, "x"), lines(5, "y"), lines(9, "y"), lines(10, "a"));
+    // A library with a history of its own, imported with a merge: Bo's first
+    // commit writes lib/x.rs, which nobody changes afterward.
+    let r1 = f.repo.commit_with(
+        "Bo",
+        day(1),
+        "Library",
+        &tree(&[("lib/x.rs", &x), ("lib/y.rs", &y0)]),
+        vec![],
+    );
+    let r2 = f.repo.commit_with(
+        "Cy",
+        day(2),
+        "Grow y",
+        &tree(&[("lib/x.rs", &x), ("lib/y.rs", &y1)]),
+        vec![r1],
+    );
+    let all = tree(&[("a.rs", &a), ("lib/x.rs", &x), ("lib/y.rs", &y1)]);
+    let m = f
+        .repo
+        .commit_with("Mo", day(3), "Import the library", &all, vec![start, r2]);
+    f.repo.set_head(m);
+    let d = f.build();
+
+    let author_of = |path: &str| {
+        let id = file_id(&d, path) as u32;
+        let s = d.changes.start[1] as usize..d.changes.start[2] as usize;
+        let k = s.clone().find(|&k| d.changes.file[k] == id).expect(path);
+        d.authors.name[d.changes.author[k] as usize].clone()
+    };
+    assert_eq!(author_of("lib/x.rs"), "Bo");
+    assert_eq!(author_of("lib/y.rs"), "Cy");
+}

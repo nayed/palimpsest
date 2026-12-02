@@ -178,13 +178,17 @@ impl MergeCredits {
             let c = &own[i];
             // A merge inside the branch is not work of its own; a commit
             // whose parent is missing (the edge of a window) changed what
-            // is not known.
-            if let [parent] = c.parents[..]
-                && let Ok(p) = src.commit(parent)
-            {
-                let paths = changed_paths(src, Some(p.tree), c.tree)?;
-                work.push((c, paths));
-            }
+            // is not known; the first commit of a merged unrelated history
+            // (a subtree import) wrote everything it holds.
+            let old = match c.parents[..] {
+                [] => None,
+                [parent] => match src.commit(parent) {
+                    Ok(p) => Some(p.tree),
+                    Err(_) => continue,
+                },
+                _ => continue,
+            };
+            work.push((c, changed_paths(src, old, c.tree)?));
         }
         if work.is_empty() {
             return Ok(());
