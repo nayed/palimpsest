@@ -158,9 +158,9 @@ impl MergeCredits {
     }
 
     fn credit(&mut self, src: &dyn Source, merge: &mut RawCommit) -> Result<()> {
-        // The merge's own commits, and what each of them changed. Commits
-        // missing from a window of history are left out.
-        let mut work: Vec<(i64, RawCommit, Vec<String>)> = Vec::new();
+        // The merge's own commits. Commits missing from a window of history
+        // are left out.
+        let mut own: Vec<RawCommit> = Vec::new();
         let mut stack: Vec<Oid> = merge.parents[1..].to_vec();
         while let Some(id) = stack.pop() {
             if self.on_chain.contains(&id) || !self.claimed.insert(id) {
@@ -168,6 +168,14 @@ impl MergeCredits {
             }
             let Ok(c) = src.commit(id) else { continue };
             stack.extend(c.parents.iter().copied());
+            own.push(c);
+        }
+        // What each of them changed, in history order: a commit comes after
+        // its parents, so the latest change to a file wins even when a rebase
+        // gave the branch's commits all the same time.
+        let mut work: Vec<(&RawCommit, Vec<String>)> = Vec::new();
+        for i in history_order(&own) {
+            let c = &own[i];
             // A merge inside the branch is not work of its own; a commit
             // whose parent is missing (the edge of a window) changed what
             // is not known.
@@ -175,15 +183,14 @@ impl MergeCredits {
                 && let Ok(p) = src.commit(parent)
             {
                 let paths = changed_paths(src, Some(p.tree), c.tree)?;
-                work.push((c.time, c, paths));
+                work.push((c, paths));
             }
         }
         if work.is_empty() {
             return Ok(());
         }
-        work.sort_by_key(|(time, _, _)| *time);
         let mut credits: BTreeMap<String, (String, String)> = BTreeMap::new();
-        for (_, c, paths) in &work {
+        for (c, paths) in &work {
             for p in paths {
                 credits.insert(p.clone(), (c.author_name.clone(), c.author_email.clone()));
             }
@@ -194,10 +201,10 @@ impl MergeCredits {
         for (name, email) in credits.values() {
             *files.entry(authors::key(name, email)).or_default() += 1;
         }
-        if let Some((_, c, _)) = work
+        if let Some((c, _)) = work
             .iter()
-            .filter(|(_, c, _)| files.contains_key(&authors::key(&c.author_name, &c.author_email)))
-            .max_by_key(|(_, c, _)| files[&authors::key(&c.author_name, &c.author_email)])
+            .filter(|(c, _)| files.contains_key(&authors::key(&c.author_name, &c.author_email)))
+            .max_by_key(|(c, _)| files[&authors::key(&c.author_name, &c.author_email)])
         {
             merge.author_name = c.author_name.clone();
             merge.author_email = c.author_email.clone();
@@ -205,6 +212,39 @@ impl MergeCredits {
         merge.credits = credits;
         Ok(())
     }
+}
+
+/// Indexes into `commits` with every commit after its parents among them;
+/// commits on parallel branches go by time, then by the order found.
+fn history_order(commits: &[RawCommit]) -> Vec<usize> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let index: HashMap<Oid, usize> = commits.iter().enumerate().map(|(i, c)| (c.id, i)).collect();
+    let mut waiting = vec![0usize; commits.len()];
+    let mut children: Vec<Vec<usize>> = vec![Vec::new(); commits.len()];
+    for (i, c) in commits.iter().enumerate() {
+        for p in &c.parents {
+            if let Some(&j) = index.get(p) {
+                waiting[i] += 1;
+                children[j].push(i);
+            }
+        }
+    }
+    let mut ready: BinaryHeap<Reverse<(i64, usize)>> = (0..commits.len())
+        .filter(|&i| waiting[i] == 0)
+        .map(|i| Reverse((commits[i].time, i)))
+        .collect();
+    let mut order = Vec::with_capacity(commits.len());
+    while let Some(Reverse((_, i))) = ready.pop() {
+        order.push(i);
+        for &k in &children[i] {
+            waiting[k] -= 1;
+            if waiting[k] == 0 {
+                ready.push(Reverse((commits[k].time, k)));
+            }
+        }
+    }
+    order
 }
 
 struct FileAcc {

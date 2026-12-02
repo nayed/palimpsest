@@ -570,3 +570,38 @@ fn a_rollup_credits_each_file_to_whoever_wrote_it() {
     }
     assert!(!d.authors.name.iter().any(|n| n == "Mo" || n == "bors"));
 }
+
+#[test]
+fn a_rebased_branch_credits_the_latest_change() {
+    let mut f = Fixture::new();
+    f.write("f.rs", &lines(10, "f")).commit("Ann", 0, "Start");
+    let start = f.repo.head_id().unwrap();
+    let file =
+        |s: &str| -> BTreeMap<String, String> { [("f.rs".to_string(), s.to_string())].into() };
+    let v1 = lines(12, "f");
+    let v2 = lines(12, "f") + "cy was here\n";
+    // A rebase gives every commit of the branch the same time: Bo changes
+    // f.rs, then Cy changes it again on top, in the same second.
+    let bo = f
+        .repo
+        .commit_with("Bo", day(1), "Bo's change", &file(&v1), vec![start]);
+    let cy = f
+        .repo
+        .commit_with("Cy", day(1), "Cy's change", &file(&v2), vec![bo]);
+    let m = f.repo.commit_with(
+        "Mo",
+        day(2),
+        "Merge pull request #1",
+        &file(&v2),
+        vec![start, cy],
+    );
+    f.repo.set_head(m);
+    let d = f.build();
+
+    let id = file_id(&d, "f.rs") as u32;
+    let s = d.changes.start[1] as usize..d.changes.start[2] as usize;
+    let k = s.clone().find(|&k| d.changes.file[k] == id).unwrap();
+    // The merge brings in Cy's version, so the file and the merge are Cy's.
+    assert_eq!(d.authors.name[d.changes.author[k] as usize], "Cy");
+    assert_eq!(d.authors.name[d.commits.author[1] as usize], "Cy");
+}
