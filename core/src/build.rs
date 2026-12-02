@@ -195,6 +195,17 @@ impl MergeCredits {
                 credits.insert(p.clone(), (c.author_name.clone(), c.author_email.clone()));
             }
         }
+        // Only the files the merge brings in: not those the branch changed
+        // and put back, or added and removed again.
+        if let Ok(main) = src.commit(merge.parents[0]) {
+            let brought: HashSet<String> = changed_paths(src, Some(main.tree), merge.tree)?
+                .into_iter()
+                .collect();
+            credits.retain(|path, _| brought.contains(path));
+        }
+        if credits.is_empty() {
+            return Ok(());
+        }
         // The merge goes to whoever has the most files; a tie, to the latest
         // of them (`max_by_key` keeps the last of equal maxima).
         let mut files: HashMap<String, usize> = HashMap::new();

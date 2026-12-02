@@ -605,3 +605,45 @@ fn a_rebased_branch_credits_the_latest_change() {
     assert_eq!(d.authors.name[d.changes.author[k] as usize], "Cy");
     assert_eq!(d.authors.name[d.commits.author[1] as usize], "Cy");
 }
+
+#[test]
+fn a_merge_credits_only_the_files_it_brings_in() {
+    let mut f = Fixture::new();
+    f.write("a.rs", &lines(10, "a")).commit("Ann", 0, "Start");
+    let start = f.repo.head_id().unwrap();
+    let tree = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(p, c)| (p.to_string(), c.to_string()))
+            .collect()
+    };
+    let (a0, a1) = (lines(10, "a"), lines(14, "a"));
+    // Bo adds two scratch files on the branch and removes them again; Cy
+    // makes the branch's only lasting change, to a.rs.
+    let with_scratch = tree(&[("a.rs", &a0), ("s1.txt", "debug\n"), ("s2.txt", "debug\n")]);
+    let b1 = f
+        .repo
+        .commit_with("Bo", day(1), "Debug files", &with_scratch, vec![start]);
+    let b2 = f.repo.commit_with(
+        "Bo",
+        day(2),
+        "Remove them",
+        &tree(&[("a.rs", &a0)]),
+        vec![b1],
+    );
+    let done = tree(&[("a.rs", &a1)]);
+    let c1 = f.repo.commit_with("Cy", day(3), "Grow a", &done, vec![b2]);
+    let m = f.repo.commit_with(
+        "Mo",
+        day(4),
+        "Merge pull request #2",
+        &done,
+        vec![start, c1],
+    );
+    f.repo.set_head(m);
+    let d = f.build();
+
+    // The merge brings in a.rs alone, so it is Cy's, and Bo counts for nothing.
+    assert_eq!(d.authors.name[d.commits.author[1] as usize], "Cy");
+    assert!(!d.authors.name.iter().any(|n| n == "Bo"));
+}
