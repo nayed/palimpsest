@@ -90,7 +90,7 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let playback: Playback | null = null;
-    let cancelled = false;
+    let canceled = false;
     const demo = demoByName(repo);
     setState({ kind: "loading", repo });
     if (!demo) {
@@ -98,7 +98,7 @@ export function App() {
       setState({ kind: "remote", repo, remote });
       const unsubscribe = remote.history.subscribe(() => {
         const history = remote.history.get().history;
-        if (!history || cancelled) return;
+        if (!history || canceled) return;
         if (!playback) {
           playback = new Playback(history, { selectedFile: -1 });
           const r = routeRef.current;
@@ -111,7 +111,7 @@ export function App() {
         }
       });
       return () => {
-        cancelled = true;
+        canceled = true;
         unsubscribe();
         remote.dispose();
         playback?.dispose();
@@ -119,7 +119,7 @@ export function App() {
     }
     loadDemo(demo).then(
       (history) => {
-        if (cancelled) return;
+        if (canceled) return;
         playback = new Playback(history, { selectedFile: -1 });
         const r = routeRef.current;
         applyRoute(playback, r);
@@ -128,11 +128,11 @@ export function App() {
         if (r.at === null) playback.play();
       },
       (e: unknown) => {
-        if (!cancelled) setState({ kind: "error", repo, message: e instanceof Error ? e.message : String(e) });
+        if (!canceled) setState({ kind: "error", repo, message: e instanceof Error ? e.message : String(e) });
       },
     );
     return () => {
-      cancelled = true;
+      canceled = true;
       playback?.dispose();
     };
   }, [repo, since, attempt]);
