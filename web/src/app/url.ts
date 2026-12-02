@@ -67,9 +67,8 @@ export function parseRepoInput(input: string): string | null {
   const s = input
     .trim()
     .replace(/^https?:\/\//, "")
-    .replace(/^(www\.)?github\.com\//, "")
-    .replace(/\.git$/, "")
-    .replace(/\/+$/, "");
+    .replace(/^(www\.)?github\.com\//, "");
   const m = /^([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})(?:\/.*)?$/.exec(s);
-  return m ? `${m[1]}/${m[2]}` : null;
+  const name = m?.[2]!.replace(/\.git$/, "");
+  return m && name ? `${m[1]}/${name}` : null;
 }

@@ -46,6 +46,8 @@ describe("repository input", () => {
       "github.com/BurntSushi/ripgrep",
       "https://github.com/BurntSushi/ripgrep",
       "https://github.com/BurntSushi/ripgrep.git",
+      "https://github.com/BurntSushi/ripgrep.git/",
+      "https://github.com/BurntSushi/ripgrep/",
       "BurntSushi/ripgrep",
       " https://github.com/BurntSushi/ripgrep/tree/master/crates ",
     ]) {
