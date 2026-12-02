@@ -11,7 +11,7 @@
 import init, { Reader } from "../wasm/pkg/palimpsest_wasm.js";
 import wasmUrl from "../wasm/pkg/palimpsest_wasm_bg.wasm?url";
 import { GitError, countCommits, fetchPack, lsRefs, type Tag } from "../git/smartHttp";
-import { clearLines, readData, readLines, readPack, writeData, writeLines, writePack } from "./cache";
+import { clearLines, dropPack, readData, readLines, readPack, writeData, writeLines, writePack } from "./cache";
 import { SHORT_WINDOW_MONTHS, WINDOW_MONTHS, type FromWorker, type HistoryWindow, type LoadStatus, type ToWorker } from "./protocol";
 
 const post = (m: FromWorker) => self.postMessage(m);
@@ -229,6 +229,7 @@ async function open(repo: string, proxy: string, limit: number, since: number | 
   const key = since === null ? head : `${head}-since-${since}`;
   kept = { repo, key };
   let pack = await readPack(repo, key);
+  const fromCache = pack !== null;
   if (pack) {
     // Read before, by this core: show what it found at once.
     const data = await readData(repo, key, core);
@@ -269,14 +270,22 @@ async function open(repo: string, proxy: string, limit: number, since: number | 
       onBytes: (bytes) => due() && status({ bytes }),
     });
     status({ step: "indexing", bytes: pack.length, downloaded: true });
-    void writePack(repo, key, pack);
   }
   // Stopped while the last of the download arrived: say so.
   if (stopped) return status({ step: "stopped" });
 
   const indexDue = every(150);
-  const loaded = await loadPack(repo, pack, head, tags, (share) => indexDue() && status({ unpacked: share }));
+  let loaded: Reader | null;
+  try {
+    loaded = await loadPack(repo, pack, head, tags, (share) => indexDue() && status({ unpacked: share }));
+  } catch (e) {
+    // A kept pack that cannot be read is not kept: the next try downloads it again.
+    if (fromCache) await dropPack(repo, key);
+    throw e;
+  }
   if (!loaded) return status({ step: "stopped" });
+  // Kept only once it has loaded, so a broken download is never kept.
+  if (!fromCache) void writePack(repo, key, pack);
   reader = loaded;
   const total = reader.commitCount();
   pack = null;

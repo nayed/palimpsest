@@ -185,6 +185,7 @@ export async function fetchPack(
   const pkt = new PktReader();
   const pack: Uint8Array[] = [];
   let inPack = false;
+  let ended = false;
   let bytes = 0;
   for (;;) {
     let chunk: ReadableStreamReadResult<Uint8Array>;
@@ -197,6 +198,8 @@ export async function fetchPack(
     if (chunk.done) break;
     const before = bytes;
     for (const p of pkt.push(chunk.value)) {
+      // The pack section ends with a flush: without it, the download was cut short.
+      if (p.kind === "flush" && inPack) ended = true;
       if (p.kind !== "data") continue;
       if (!inPack) {
         const line = dec.decode(p.data).trim();
@@ -221,6 +224,7 @@ export async function fetchPack(
   }
   if (opts.signal?.aborted) throw new GitError("stopped", "Stopped.");
   if (!pack.length) throw new GitError("protocol", "GitHub sent no pack.");
+  if (!ended) throw new GitError("network", "The download was cut short.");
   return concat(pack);
 }
 

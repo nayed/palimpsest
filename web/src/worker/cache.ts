@@ -51,6 +51,15 @@ export async function writePack(repo: string, head: string, pack: Uint8Array): P
   }
 }
 
+/** Forgets a kept pack that turned out to be broken, so it is downloaded again. */
+export async function dropPack(repo: string, head: string): Promise<void> {
+  try {
+    await (await repoDir(repo, false))?.removeEntry(`${head}.pack`);
+  } catch {
+    // Already gone.
+  }
+}
+
 async function write(dir: FileSystemDirectoryHandle, name: string, text: string): Promise<void> {
   const file = await dir.getFileHandle(name, { create: true });
   const writable = await file.createWritable();

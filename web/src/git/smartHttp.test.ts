@@ -116,3 +116,26 @@ describe("talking to GitHub", () => {
     expect((err as GitError).message).toContain("not our ref");
   });
 });
+
+describe("a download cut short", () => {
+  const band1 = (s: string) => pkt(concat([Uint8Array.of(1), enc.encode(s)]));
+
+  it("is refused when the pack section never ends", async () => {
+    serve(concat([pkt("packfile\n"), band1("PACK"), band1("first half of the pack")]));
+    const err = await fetchPack("/p", "a/b", "f".repeat(40)).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GitError);
+    expect((err as GitError).kind).toBe("network");
+  });
+
+  it("is refused when it stops inside a pkt-line", async () => {
+    const whole = concat([pkt("packfile\n"), band1("PACK"), band1("0123456789abcdef"), enc.encode("0000")]);
+    serve(whole.subarray(0, whole.length - 12));
+    const err = await fetchPack("/p", "a/b", "f".repeat(40)).catch((e: unknown) => e);
+    expect((err as GitError).kind).toBe("network");
+  });
+
+  it("is not mistaken for a whole one", async () => {
+    serve(concat([pkt("packfile\n"), band1("PACK"), band1("rest"), enc.encode("0000")]));
+    expect(text(await fetchPack("/p", "a/b", "f".repeat(40)))).toBe("PACKrest");
+  });
+});
