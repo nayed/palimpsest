@@ -200,7 +200,8 @@ pub struct PackIndexer {
     pos: usize,
     by_offset: HashMap<usize, u32>,
     /// Pass 2: entries left to resolve, the next one, those whose base (named
-    /// by id) was not indexed yet, and how many are resolved.
+    /// by id, perhaps further down their chain) was not indexed yet, and how
+    /// many are resolved.
     pending: Vec<u32>,
     cursor: usize,
     left: Vec<u32>,
@@ -360,15 +361,27 @@ impl PackIndexer {
                 self.pack.ids.insert(object_id(kind, &obj), e);
                 self.resolved += 1;
             }
-            Err(_) if matches!(self.pack.entries[e as usize].base, Base::Id(_)) => {
-                self.left.push(e)
-            }
+            Err(_) if self.waits_for_base(e) => self.left.push(e),
             Err(e) => return Err(e),
         }
         if self.cursor == self.pending.len() && self.left.is_empty() {
             self.done = true;
         }
         Ok(())
+    }
+}
+
+impl PackIndexer {
+    /// Whether an entry's delta chain ends at a base named by id that is not
+    /// indexed yet: it may come later in the pack.
+    fn waits_for_base(&self, mut e: u32) -> bool {
+        loop {
+            match self.pack.entries[e as usize].base {
+                Base::None => return false,
+                Base::Entry(b) => e = b,
+                Base::Id(id) => return !self.pack.ids.contains_key(&id),
+            }
+        }
     }
 }
 
