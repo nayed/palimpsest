@@ -692,3 +692,38 @@ fn a_merged_unrelated_history_credits_its_first_commit() {
     assert_eq!(author_of("lib/x.rs"), "Bo");
     assert_eq!(author_of("lib/y.rs"), "Cy");
 }
+
+#[test]
+fn overview_rows_have_no_clips_outside_their_life() {
+    // docs/ is emptied on day 30; an empty placeholder added on day 500
+    // adds no lines, so the row stays deleted and its clips end on day 30.
+    let mut fx = Fixture::new();
+    fx.write("src/main.rs", &lines(50, "m"))
+        .write("docs/guide.md", &lines(10, "g"))
+        .commit("Ann", 0, "Start");
+    fx.remove("docs/guide.md")
+        .commit("Ann", 30, "Drop the guide");
+    fx.write("docs/.gitkeep", "")
+        .commit("Bo", 500, "Keep the folder");
+    fx.write("src/main.rs", &lines(60, "m"))
+        .commit("Cy", 600, "More code");
+    let d = fx.build();
+    let docs = d.overview.rows.iter().find(|r| r.label == "docs/").unwrap();
+    assert_eq!(docs.died, Some(day(30)));
+    assert!(*docs.clips.to.last().unwrap() <= day(30));
+
+    // The other way round: a placeholder from day 0, the first lines on day
+    // 500. The row is born then, and so are its clips.
+    let mut fx = Fixture::new();
+    fx.write("src/main.rs", &lines(50, "m"))
+        .write("docs/.gitkeep", "")
+        .commit("Ann", 0, "Start");
+    fx.write("docs/guide.md", &lines(10, "g"))
+        .commit("Bo", 500, "Write the guide");
+    fx.write("src/main.rs", &lines(60, "m"))
+        .commit("Cy", 600, "More code");
+    let d = fx.build();
+    let docs = d.overview.rows.iter().find(|r| r.label == "docs/").unwrap();
+    assert_eq!(docs.born, day(500));
+    assert!(docs.clips.from[0] >= docs.born);
+}

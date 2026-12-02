@@ -846,6 +846,13 @@ fn overview(
         }
         let folder = folders.get(k).cloned();
         let to = r.emptied.unwrap_or(end);
+        // A change that adds no lines (an empty or binary file) still
+        // touches a row, even before its first lines or after its last.
+        let touches: Vec<Touch> = r
+            .touches
+            .into_iter()
+            .filter(|t| (born..=to).contains(&t.time))
+            .collect();
         let mut row_clips = Clips {
             start: vec![0],
             ..Default::default()
@@ -856,7 +863,7 @@ fn overview(
                 Unit::for_span(start, end),
                 born,
                 to,
-                &r.touches,
+                &touches,
                 opts.untouched_months,
                 opts.min_clip_months,
                 earlier_author,
