@@ -1,5 +1,6 @@
-# Tests every push and pull request; on main, then deploys to Cloudflare:
-# the git proxy (proxy/) and the site (web/), as `pnpm ship` does locally.
+# Tests every push to main and every pull request; on main, then deploys to
+# Cloudflare: the git proxy (proxy/) and the site (web/, as `pnpm ship` does
+# locally).
 #
 # Needs a repository secret CLOUDFLARE_API_TOKEN (a token allowed to edit
 # Workers on the account) and a variable CLOUDFLARE_ACCOUNT_ID.

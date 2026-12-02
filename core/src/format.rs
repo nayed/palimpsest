@@ -204,7 +204,8 @@ pub struct LineFile {
     pub version: u32,
     pub file: u32,
     /// The commits that changed the file's lines, oldest first; the author of
-    /// each new version is that commit's author.
+    /// each new version is the author of that commit's change to the file
+    /// (`changes.author`, or the commit's author in older files).
     pub commits: Vec<u32>,
     /// Offsets into `ops`, one more than there are commits.
     pub ops_start: Vec<u32>,

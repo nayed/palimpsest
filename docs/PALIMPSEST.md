@@ -282,9 +282,9 @@ Shortcuts are ignored while a text field has focus. Everything is also reachable
 /<owner>/<repo>?at=2026-03-12&view=tracks&folder=src&file=src/parser/lexer.ts&line=43&since=2025-11-22
 ```
 
-`/` alone is the demo repository at its latest commit, in Tracks, playing. The address follows the state, without adding a history entry for every frame of a scrub. `since` is the start of a window of a repository too big to read whole.
+`/` alone is the demo repository in Tracks, playing from its first commit. A pasted repository with no `at` opens paused at its newest commit. The address follows the state, without adding a history entry for every frame of a scrub. `since` is the start of a window of a repository too big to read whole.
 
-While playing, the moment keeps moving, so the address leaves out `at`, `line` and, in Overview and Tracks, `file`. Lines keeps its `file`, since it shows nothing without one: reloading a playing Lines plays that file from the start.
+While playing, the moment keeps moving, so the address leaves out `at`, `line` and, in Overview and Tracks, `file`. Lines keeps its `file`, since it shows nothing without one: reloading a playing Lines of a demo plays that file from the start.
 
 ---
 

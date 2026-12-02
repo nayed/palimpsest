@@ -26,8 +26,8 @@ Release tags sit under the year ruler in every view. The playhead is shared: the
 ## In plain words
 
 - **Everything runs in your browser.** There is no account and no server that stores anything. The only outside request for a pasted repository goes through a small proxy to GitHub, because GitHub does not let a browser fetch a repository directly. Downloaded repositories are kept in your browser's storage so they open quickly next time.
-- **It works with public GitHub repositories.** Repositories with more than 50,000 commits are refused, so the browser tab stays responsive.
-- **History follows the default branch's first-parent line**, so side branches merged in appear as their merge commits, credited to whoever wrote the branch.
+- **It works with public GitHub repositories.** A repository with more than 50,000 commits is too big to read whole, so the browser tab stays responsive: Palimpsest offers its most recent history that fits instead, up to two years.
+- **History follows the default branch's first-parent line**, so side branches merged in appear as their merge commits. Each file a merge brings in is credited to whoever last changed it on the merged branch.
 - **The three demo repositories are precomputed**: [alacritty](https://github.com/alacritty/alacritty), [ripgrep](https://github.com/BurntSushi/ripgrep) and [docker/compose](https://github.com/docker/compose). Their history is shown with thanks to their authors.
 
 ## How it is built
@@ -59,19 +59,21 @@ Other commands:
 
 ```sh
 cargo test --workspace            # the core, against fixture repositories
-pnpm test                         # unit tests (in web/)
+pnpm test                         # unit tests
 pnpm test:e2e                     # browser tests, in the installed Google Chrome
 pnpm build                        # production build in web/dist
-./scripts/build-demo-data.sh      # rebuild web/public/data from pinned commits
+../scripts/build-demo-data.sh     # rebuild web/public/data from pinned commits
 ```
+
+The `pnpm` commands run in `web/`; the others run from anywhere in the repository.
 
 ### Deploying
 
-Every push to `main` is tested and, if the tests pass, deployed by GitHub Actions (`.github/workflows/deploy.yml`, which needs a `CLOUDFLARE_API_TOKEN` secret). To deploy by hand: both parts run on Cloudflare: the site as static files (Workers static assets, which Cloudflare Pages is now part of, configured in `web/wrangler.jsonc`) and the proxy as a Worker (`proxy/wrangler.toml`, which lists the origins allowed to use it). After `wrangler login`:
+Every push to `main` is tested and, if the tests pass, deployed by GitHub Actions (`.github/workflows/deploy.yml`, which needs a `CLOUDFLARE_API_TOKEN` secret and a `CLOUDFLARE_ACCOUNT_ID` variable). To deploy by hand: both parts run on Cloudflare: the site as static files (Workers static assets, which Cloudflare Pages is now part of, configured in `web/wrangler.jsonc`) and the proxy as a Worker (`proxy/wrangler.toml`, which lists the origins allowed to use it). After `wrangler login`:
 
 ```sh
-cd proxy && ../web/node_modules/.bin/wrangler deploy   # the git proxy
-cd web && pnpm ship                                    # build with the proxy's address, then deploy
+(cd proxy && ../web/node_modules/.bin/wrangler deploy)   # the git proxy
+(cd web && pnpm ship)                                    # build with the proxy's address, then deploy
 ```
 
 ## Credits

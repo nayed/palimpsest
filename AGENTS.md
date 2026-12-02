@@ -27,7 +27,7 @@ pnpm build                        # wasm + typecheck + production build
 
 `../scripts/build-demo-data.sh` (from the root: `./scripts/build-demo-data.sh`) rebuilds `web/public/data/` from pinned commits of the three demo repositories. `web/scripts/record-demo.mjs` records the README GIF against `pnpm preview`.
 
-CI (`.github/workflows/deploy.yml`) runs the Rust, unit and browser tests on every push, then deploys on `main`.
+CI (`.github/workflows/deploy.yml`) runs the Rust, unit and browser tests on every push to `main` and every pull request, then deploys `main`.
 
 ## Rules
 
@@ -39,7 +39,7 @@ CI (`.github/workflows/deploy.yml`) runs the Rust, unit and browser tests on eve
 
 ## Things that are easy to get wrong
 
-- **After changing `core/` or `wasm/`, run `pnpm wasm`.** The browser cache (OPFS, `web/src/worker/cache.ts`) is keyed on a hash of the wasm bytes, so stale saved data is dropped automatically, but the app won't see your change until the wasm is rebuilt.
+- **After changing `core/` or `wasm/`, run `pnpm wasm`.** Saved data files and line histories in the browser (OPFS, `web/src/worker/cache.ts`) are stamped with a hash of the wasm bytes (`reader.worker.ts`), so stale ones are ignored automatically, but the app won't see your change until the wasm is rebuilt.
 - **The data format must stay backward compatible.** New fields in `core/src/format.rs` are optional (`#[serde(default)]`) and optional in `web/src/data/format.ts`. If the output changes, rebuild the demo data and commit it with the change.
 - **e2e tests replay recorded GitHub answers** for BurntSushi/walkdir from `web/e2e/fixtures/` (`ls-refs.bin`, `fetch.bin`, `commits.bin`, `fetch-since.bin`); they never hit the network.
 - **In Playwright, `toBeVisible` doesn't mean on screen.** Use `toBeInViewport` for anything inside a scrolled or virtualized list.
