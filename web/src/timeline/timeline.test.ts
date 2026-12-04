@@ -177,6 +177,19 @@ describe("overview silhouettes", () => {
 });
 
 describe("release tags", () => {
+  it("rank a patch release of an older line as a patch", () => {
+    // Go patches two lines at once: each patch is a patch of its own line.
+    const names = ["go1.24.0", "go1.24.1", "go1.25.0", "go1.24.2", "go1.25.1"];
+    const r = releases({ name: names, time: names.map((_, i) => i) });
+    expect(r.map((x) => x.level)).toEqual([0, 2, 1, 2, 2]);
+  });
+
+  it("does not rank an LTS patch as a major release", () => {
+    const names = ["4.2.0", "5.0.0", "4.2.1", "5.0.1"];
+    const r = releases({ name: names, time: names.map((_, i) => i) });
+    expect(r.map((x) => x.level)).toEqual([0, 0, 2, 2]);
+  });
+
   it("rank releases by the first number that changed", () => {
     const names = ["v0.1.0", "v0.1.1", "v0.2.0", "v1.0.0", "v1.1.0", "v1.1.1", "v2.0"];
     const r = releases({ name: names, time: names.map((_, i) => i) });
