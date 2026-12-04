@@ -1491,6 +1491,49 @@
   gap: 12px;
 }
 
+/* On a phone the panels stack, and the upper half scrolls rather than
+   pushing away the timeline (a loading repository can already be played). */
+.app.phone .loading-upper,
+.app.phone .failure-upper {
+  flex-direction: column;
+  gap: 20px;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 14px 16px 18px;
+}
+
+/* Nothing to play below a failure: room for the windows it offers. */
+.app.phone .failure-upper {
+  max-height: 72vh;
+}
+
+.app.phone .loading-main,
+.app.phone .loading-steps,
+.app.phone .failure-main,
+.app.phone .failure-side {
+  flex: none;
+}
+
+.app.phone .failure-side:empty {
+  display: none;
+}
+
+.app.phone .display {
+  font-size: 36px;
+}
+
+.app.phone .progress {
+  margin: 12px 0 10px;
+}
+
+.app.phone .loading-actions {
+  gap: 20px;
+}
+
+.app.phone .empty-lower {
+  padding: 20px 16px;
+}
+
 /* Windows of recent history offered for a repository too big to read */
 
 .windows {
