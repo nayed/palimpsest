@@ -210,24 +210,44 @@ function drawChip(ctx: CanvasRenderingContext2D, x: number, y: number, text: str
   ctx.font = theme.fontClip;
 }
 
+/**
+ * The pieces of a silhouette: sizes are per month and clips per week,
+ * fortnight or month, so each month's size is drawn under every clip that
+ * overlaps it.
+ */
+export function silhouetteBars<C extends { from: number; to: number }>(
+  months: number[],
+  sizes: number[],
+  clips: C[],
+): { from: number; to: number; size: number; clip: C }[] {
+  const out: { from: number; to: number; size: number; clip: C }[] = [];
+  let k = 0;
+  for (let m = 0; m < sizes.length; m++) {
+    const from = months[m]!;
+    const to = months[m + 1]!;
+    while (k < clips.length && clips[k]!.to <= from) k++;
+    if (sizes[m] === 0) continue;
+    for (let j = k; j < clips.length && clips[j]!.from < to; j++) {
+      const clip = clips[j]!;
+      const a = Math.max(from, clip.from);
+      const b = Math.min(to, clip.to);
+      if (b > a) out.push({ from: a, to: b, size: sizes[m]!, clip });
+    }
+  }
+  return out;
+}
+
 function drawSilhouette(ctx: CanvasRenderingContext2D, f: Frame, row: DrawnRow, y: number, theme: CanvasTheme, dpr: number) {
   const months = f.monthStarts ?? [];
   const sizes = row.sizes ?? [];
   const peak = Math.max(1, row.peak ?? 1);
   const x = (t: number) => Math.min(f.scale.width, Math.max(0, timeToX(f.scale, t)));
-  let k = 0;
-  for (let m = 0; m < sizes.length; m++) {
-    const from = months[m]!;
-    const to = months[m + 1]!;
-    const mid = (from + to) / 2;
-    while (k < row.clips.length - 1 && row.clips[k]!.to <= mid) k++;
-    const clip = row.clips[k];
-    if (!clip || mid < clip.from || mid >= clip.to || sizes[m] === 0) continue;
-    const bar = Math.max(1, (row.h * sizes[m]!) / peak);
-    const x0 = Math.max(x(from), x(clip.from));
-    const x1 = Math.min(x(to), x(clip.to));
+  for (const b of silhouetteBars(months, sizes, row.clips)) {
+    const x0 = x(b.from);
+    const x1 = x(b.to);
     if (x1 <= x0) continue;
-    ctx.fillStyle = fillFor(ctx, clip, theme, dpr);
+    const bar = Math.max(1, (row.h * b.size) / peak);
+    ctx.fillStyle = fillFor(ctx, b.clip, theme, dpr);
     ctx.fillRect(x0, y + row.h - bar, x1 - x0 + 0.5, bar);
   }
   // A chip where each author's stretch starts, when there is room for it.
