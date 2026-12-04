@@ -45,7 +45,7 @@ React and TypeScript for the interface, a canvas for the timeline, and one Rust 
 
 ### Running it
 
-You need Rust with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` 0.2.130, Node and pnpm.
+You need Rust with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` 0.2.130, Node and pnpm. The pnpm version is pinned in `web/package.json` (`packageManager`), which Corepack follows.
 
 ```sh
 rustup target add wasm32-unknown-unknown

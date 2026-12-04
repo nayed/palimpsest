@@ -32,9 +32,10 @@ jobs:
         with:
           tool: wasm-bindgen@0.2.130
 
+      # The version comes from packageManager in web/package.json.
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          package_json_file: web/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -79,9 +80,10 @@ jobs:
         with:
           tool: wasm-bindgen@0.2.130
 
+      # The version comes from packageManager in web/package.json.
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.21.0
+          package_json_file: web/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 26
