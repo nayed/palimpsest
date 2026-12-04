@@ -25,9 +25,24 @@ pub struct RawTag {
 }
 
 /// Words that come before a number without naming a project: a tag like
-/// "rc1.0" is not a release.
+/// "rc1.0" or "dev1.2" is not a release.
 const NOT_NAMES: &[&str] = &[
-    "alpha", "beta", "rc", "pre", "preview", "dev", "nightly", "snapshot", "test", "build",
+    "alpha",
+    "beta",
+    "rc",
+    "pre",
+    "prerelease",
+    "preview",
+    "dev",
+    "devel",
+    "canary",
+    "unstable",
+    "next",
+    "experimental",
+    "nightly",
+    "snapshot",
+    "test",
+    "build",
 ];
 
 /// A version tag split into what comes before the version and the version.
@@ -51,9 +66,11 @@ pub fn parse_version(name: &str) -> Option<(&str, Vec<u32>)> {
     // version, as Go does ("go1.25.4"). Not "rc" or "beta.".
     let word = prefix.strip_suffix(['v', 'V']).unwrap_or(prefix);
     let separated = word.is_empty() || word.ends_with(['-', '_', '/']);
+    // Checked before and after the "v" is taken off: "dev" is not "de" + v.
     let name = word.len() >= 2
         && word.bytes().all(|b| b.is_ascii_lowercase())
-        && !NOT_NAMES.contains(&word);
+        && !NOT_NAMES.contains(&word)
+        && !NOT_NAMES.contains(&prefix);
     if !(separated || name) {
         return None;
     }
@@ -157,6 +174,9 @@ mod tests {
             "rc1.0",
             "beta2.1",
             "go1.25rc1",
+            "dev1.0",
+            "devel1.2",
+            "canary2.0",
             "Release1.0",
             "0.1.0beta.2",
             "1..2",
@@ -177,6 +197,19 @@ mod tests {
         let r = releases(&tags, &mut |_| None, 10 * 86_400, 50 * 86_400);
         assert_eq!(r.name, ["v14.0.0", "15.2.0"]);
         assert_eq!(r.time, [20 * 86_400, 40 * 86_400]);
+    }
+
+    #[test]
+    fn dev_snapshots_are_not_releases() {
+        let tags = [
+            tag("dev1.0", 1),
+            tag("dev1.1", 2),
+            tag("dev1.2", 3),
+            tag("app-1.0", 4),
+            tag("app-1.1", 5),
+        ];
+        let r = releases(&tags, &mut |_| None, 0, 100 * 86_400);
+        assert_eq!(r.name, ["app-1.0", "app-1.1"]);
     }
 
     #[test]
