@@ -24,6 +24,12 @@ pub struct RawTag {
     pub time: Option<i64>,
 }
 
+/// Words that come before a number without naming a project: a tag like
+/// "rc1.0" is not a release.
+const NOT_NAMES: &[&str] = &[
+    "alpha", "beta", "rc", "pre", "preview", "dev", "nightly", "snapshot", "test", "build",
+];
+
 /// A version tag split into what comes before the version and the version.
 /// `None` when the name does not end in a finished version (`1.2`, `v0.16.0`,
 /// `ignore-0.4.34`; not `v0.16.0-rc1` or `nightly`).
@@ -41,9 +47,14 @@ pub fn parse_version(name: &str) -> Option<(&str, Vec<u32>)> {
         return None;
     }
     // A prefix is a word ending in a separator, or "v": "ignore-", "release/",
-    // "alacritty_terminal_v". Not "rc" or "beta.".
+    // "alacritty_terminal_v"; or a project's name written right before the
+    // version, as Go does ("go1.25.4"). Not "rc" or "beta.".
     let word = prefix.strip_suffix(['v', 'V']).unwrap_or(prefix);
-    if !(word.is_empty() || word.ends_with(['-', '_', '/'])) {
+    let separated = word.is_empty() || word.ends_with(['-', '_', '/']);
+    let name = word.len() >= 2
+        && word.bytes().all(|b| b.is_ascii_lowercase())
+        && !NOT_NAMES.contains(&word);
+    if !(separated || name) {
         return None;
     }
     Some((prefix, parts))
@@ -129,6 +140,7 @@ mod tests {
     fn reads_finished_versions_only() {
         assert_eq!(parse_version("v0.16.0"), Some(("v", vec![0, 16, 0])));
         assert_eq!(parse_version("15.2.0"), Some(("", vec![15, 2, 0])));
+        assert_eq!(parse_version("go1.25.4"), Some(("go", vec![1, 25, 4])));
         assert_eq!(
             parse_version("ignore-0.4.34"),
             Some(("ignore-", vec![0, 4, 34]))
@@ -143,6 +155,9 @@ mod tests {
             "v1",
             "1.2.3.4.5",
             "rc1.0",
+            "beta2.1",
+            "go1.25rc1",
+            "Release1.0",
             "0.1.0beta.2",
             "1..2",
         ] {
