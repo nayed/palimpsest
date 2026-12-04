@@ -6,9 +6,9 @@ import { LineHistory } from "../data/lines";
 import { lineClipDetails, lineClips } from "../views/LinesView";
 import { clipAt, clipDates, clipTexts, fileClipDetails, spanText } from "./notes";
 import { folderSize, rowHeights, shareAt } from "../views/OverviewView";
-import { timeToX, xToTime, yearSegments } from "./scale";
+import { rulerSegments, timeToX, xToTime, yearSegments } from "./scale";
 import { releases, versionOf } from "./tags";
-import { currentRelease } from "./renderer";
+import { currentRelease, silhouetteBars } from "./renderer";
 
 describe("scale", () => {
   const s = { start: Date.UTC(2020, 0, 1) / 1000, end: Date.UTC(2022, 6, 1) / 1000, width: 1000 };
@@ -28,6 +28,19 @@ describe("scale", () => {
     expect(years[2]!.width).toBeLessThan(years[0]!.width / 1.9);
     const mid = yearSegments({ ...s, start: Date.UTC(2020, 5, 1) / 1000 });
     expect(mid[0]!.tick).toBe(false);
+  });
+
+  it("shows months when a short timeline has room for them", () => {
+    const t = (y: number, m: number, d: number) => Date.UTC(y, m, d) / 1000;
+    const window = { start: t(2026, 8, 3), end: t(2027, 0, 20), width: 1600 };
+    const months = rulerSegments(window);
+    expect(months.map((g) => g.label)).toEqual(["Sep 2026", "Oct", "Nov", "Dec", "Jan 2027"]);
+    expect(months[0]!.tick).toBe(false);
+    expect(months[1]!.tick).toBe(true);
+    // On a phone the same window has no room for months: years, as before.
+    expect(rulerSegments({ ...window, width: 200 }).map((g) => g.label)).toEqual(["2026", "2027"]);
+    // Nor does a long history.
+    expect(rulerSegments(s).map((g) => g.label)).toEqual(["2020", "2021", "2022"]);
   });
 });
 
@@ -122,6 +135,28 @@ describe("hover cards", () => {
     const [written, rewritten] = lineClips(h, lines, 1);
     expect(lineClipDetails(h, lines, 1, written!)).toEqual(["Wrote the line", "“Start”"]);
     expect(lineClipDetails(h, lines, 1, rewritten!)).toEqual(["Rewrote the line", "“Move lexer”"]);
+  });
+});
+
+describe("overview silhouettes", () => {
+  it("draw every clip in a month, not only the one in its middle", () => {
+    // Monthly sizes under weekly clips: September holds three of them.
+    const months = [0, 30, 61];
+    const sizes = [10, 20];
+    const clips = [
+      { from: 3, to: 14, who: "a" },
+      { from: 14, to: 21, who: "b" },
+      { from: 21, to: 45, who: "c" },
+      { from: 45, to: 58, who: "a" },
+    ];
+    const bars = silhouetteBars(months, sizes, clips);
+    expect(bars.map((b) => [b.from, b.to, b.size, b.clip.who])).toEqual([
+      [3, 14, 10, "a"],
+      [14, 21, 10, "b"],
+      [21, 30, 10, "c"],
+      [30, 45, 20, "c"],
+      [45, 58, 20, "a"],
+    ]);
   });
 });
 

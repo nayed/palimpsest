@@ -9,7 +9,7 @@ import { formatDate } from "../app/format";
 import type { Playback } from "../store/playback";
 import { useStore } from "../store/store";
 import { LAYOUT, TAGS_TOP, currentRelease, draw, rowsTop, type DrawnRow, type Marker, type RowContent } from "./renderer";
-import { timeToX, xToTime, yearSegments, type Scale } from "./scale";
+import { rulerSegments, timeToX, xToTime, type RulerSegment, type Scale } from "./scale";
 import type { Release } from "./tags";
 import { readTheme, type CanvasTheme } from "./theme";
 
@@ -50,6 +50,13 @@ const GUTTER_GAP = 12;
 const DRAG_THRESHOLD = 3;
 /** Space between the pointer and the hover card. */
 const CARD_OFFSET = 14;
+
+/** A ruler segment's label, short or left out when it has no room. */
+function rulerLabel(g: RulerSegment, short: boolean): string {
+  const fits = (text: string) => g.width >= text.length * 8 + 6;
+  if (!short && fits(g.label)) return g.label;
+  return fits(g.short) ? g.short : "";
+}
 
 export function Timeline(props: TimelineProps) {
   const { playback, heights, gap, gutter, labelAbove = 0 } = props;
@@ -314,7 +321,7 @@ export function Timeline(props: TimelineProps) {
 
   const day = useStore(playback.store, (s) => Math.floor(s.time / 86_400) * 86_400);
   const [a, b] = visible(scrollTop, size.height);
-  const years = yearSegments(scale);
+  const segments = rulerSegments(scale);
   const labels: ReactNode[] = [];
   for (let i = a; i < b; i++) {
     const y = layout.ys[i]!;
@@ -370,9 +377,9 @@ export function Timeline(props: TimelineProps) {
           aria-valuetext={formatDate(day) + releaseText(releases, day)}
           style={{ top: LAYOUT.top, height: LAYOUT.ruler, left, width: trackWidth }}
         >
-          {years.map((y) => (
-            <div key={y.year} className={y.tick ? "year tick" : "year"} style={{ left: y.x, width: y.width }} aria-hidden="true">
-              {y.width >= (props.shortYears ? 22 : 36) ? (props.shortYears ? String(y.year).slice(2) : y.year) : ""}
+          {segments.map((g) => (
+            <div key={g.key} className={g.tick ? "year tick" : "year"} style={{ left: g.x, width: g.width }} aria-hidden="true">
+              {rulerLabel(g, !!props.shortYears)}
             </div>
           ))}
         </div>

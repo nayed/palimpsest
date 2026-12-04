@@ -1,4 +1,5 @@
-// Mapping between time and horizontal position, and the years on the ruler.
+// Mapping between time and horizontal position, and the years or months on
+// the ruler.
 
 export interface Scale {
   start: number;
@@ -39,6 +40,63 @@ export function yearSegments(s: Scale): YearSegment[] {
     if (to <= from) continue;
     const x = timeToX(s, from);
     out.push({ year: y, x, width: timeToX(s, to) - x, tick: from === yearStart(y) });
+  }
+  return out;
+}
+
+export interface RulerSegment {
+  key: string;
+  /** "2026"; for months "Sep", with the year on the first and on January. */
+  label: string;
+  /** For a narrow segment: "26", or "Sep". */
+  short: string;
+  x: number;
+  width: number;
+  /** True when the segment starts at the start of its year or month. */
+  tick: boolean;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The narrowest a month may be for the ruler to show months. */
+const MONTH_MIN_PX = 44;
+
+/**
+ * The ruler's segments: months when the timeline is short enough for them to
+ * have room (a young repository, or a window of a big one), else years.
+ */
+export function rulerSegments(s: Scale): RulerSegment[] {
+  const first = new Date(s.start * 1000);
+  const last = new Date(s.end * 1000);
+  const months = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth() + 1;
+  const monthPx = (s.width * 30.44 * 86_400) / Math.max(1, s.end - s.start);
+  if (monthPx < MONTH_MIN_PX || months > 36) {
+    return yearSegments(s).map((y) => ({
+      key: String(y.year),
+      label: String(y.year),
+      short: String(y.year).slice(2),
+      x: y.x,
+      width: y.width,
+      tick: y.tick,
+    }));
+  }
+  const out: RulerSegment[] = [];
+  for (let k = 0; k < months; k++) {
+    const y = first.getUTCFullYear() + Math.floor((first.getUTCMonth() + k) / 12);
+    const m = (first.getUTCMonth() + k) % 12;
+    const start = Date.UTC(y, m, 1) / 1000;
+    const from = Math.max(s.start, start);
+    const to = Math.min(s.end, Date.UTC(y, m + 1, 1) / 1000);
+    if (to <= from) continue;
+    const x = timeToX(s, from);
+    const name = MONTHS[m]!;
+    out.push({
+      key: `${y}-${m}`,
+      label: out.length === 0 || m === 0 ? `${name} ${y}` : name,
+      short: name,
+      x,
+      width: timeToX(s, to) - x,
+      tick: from === start,
+    });
   }
   return out;
 }
