@@ -57,19 +57,25 @@ export interface RulerSegment {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** The narrowest a month may be for the ruler to show months. */
-const MONTH_MIN_PX = 44;
+/** Whether a ruler label fits a segment `width` pixels wide. */
+export function labelFits(text: string, width: number): boolean {
+  return width >= text.length * 8 + 6;
+}
+
+/** The narrowest a month may be for the ruler to show months: room for "Sep 2026". */
+const MONTH_MIN_PX = 72;
 
 /**
- * The ruler's segments: months when the timeline is short enough for them to
- * have room (a young repository, or a window of a big one), else years.
+ * The ruler's segments: months when the timeline is short enough for each to
+ * have room for a label with its year (a young repository, or a window of a
+ * big one), else years. `short` (a phone) always keeps years.
  */
-export function rulerSegments(s: Scale): RulerSegment[] {
+export function rulerSegments(s: Scale, short = false): RulerSegment[] {
   const first = new Date(s.start * 1000);
   const last = new Date(s.end * 1000);
   const months = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth() + 1;
   const monthPx = (s.width * 30.44 * 86_400) / Math.max(1, s.end - s.start);
-  if (monthPx < MONTH_MIN_PX || months > 36) {
+  if (short || monthPx < MONTH_MIN_PX || months > 36) {
     return yearSegments(s).map((y) => ({
       key: String(y.year),
       label: String(y.year),
@@ -89,12 +95,17 @@ export function rulerSegments(s: Scale): RulerSegment[] {
     if (to <= from) continue;
     const x = timeToX(s, from);
     const name = MONTHS[m]!;
+    const width = timeToX(s, to) - x;
+    // The year on January, and on the first month with room to show it (the
+    // first may be a sliver of a month).
+    const withYear = `${name} ${y}`;
+    const yearShown = out.some((g) => g.label !== g.short);
     out.push({
       key: `${y}-${m}`,
-      label: out.length === 0 || m === 0 ? `${name} ${y}` : name,
+      label: m === 0 || (!yearShown && labelFits(withYear, width)) ? withYear : name,
       short: name,
       x,
-      width: timeToX(s, to) - x,
+      width,
       tick: from === start,
     });
   }

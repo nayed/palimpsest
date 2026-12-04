@@ -41,6 +41,22 @@ describe("scale", () => {
     expect(rulerSegments({ ...window, width: 200 }).map((g) => g.label)).toEqual(["2026", "2027"]);
     // Nor does a long history.
     expect(rulerSegments(s).map((g) => g.label)).toEqual(["2020", "2021", "2022"]);
+    // A phone keeps the years, however much room there is.
+    expect(rulerSegments(window, true).map((g) => g.label)).toEqual(["2026", "2027"]);
+  });
+
+  it("puts the year on the first month with room for it", () => {
+    const t = (y: number, m: number, d: number) => Date.UTC(y, m, d) / 1000;
+    // Two days of September, then whole months: the year goes on October.
+    const months = rulerSegments({ start: t(2026, 8, 29), end: t(2026, 11, 20), width: 1000 });
+    expect(months.map((g) => g.label)).toEqual(["Sep", "Oct 2026", "Nov", "Dec"]);
+  });
+
+  it("shows years when months are too narrow for a year label", () => {
+    // The last two years on a 1200px timeline: 50px a month.
+    const t = (y: number, m: number, d: number) => Date.UTC(y, m, d) / 1000;
+    const segments = rulerSegments({ start: t(2024, 11, 4), end: t(2026, 11, 4), width: 1200 });
+    expect(segments.map((g) => g.label)).toEqual(["2024", "2025", "2026"]);
   });
 });
 

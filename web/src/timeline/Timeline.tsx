@@ -9,7 +9,7 @@ import { formatDate } from "../app/format";
 import type { Playback } from "../store/playback";
 import { useStore } from "../store/store";
 import { LAYOUT, TAGS_TOP, currentRelease, draw, rowsTop, type DrawnRow, type Marker, type RowContent } from "./renderer";
-import { rulerSegments, timeToX, xToTime, type RulerSegment, type Scale } from "./scale";
+import { labelFits, rulerSegments, timeToX, xToTime, type RulerSegment, type Scale } from "./scale";
 import type { Release } from "./tags";
 import { readTheme, type CanvasTheme } from "./theme";
 
@@ -39,6 +39,7 @@ export interface TimelineProps {
   onSize?: (width: number, height: number) => void;
   /** Keeps this row in view. */
   revealRow?: number;
+  /** A phone: the ruler shows years, as two digits. */
   shortYears?: boolean;
   /** Accessible name. */
   name: string;
@@ -53,9 +54,8 @@ const CARD_OFFSET = 14;
 
 /** A ruler segment's label, short or left out when it has no room. */
 function rulerLabel(g: RulerSegment, short: boolean): string {
-  const fits = (text: string) => g.width >= text.length * 8 + 6;
-  if (!short && fits(g.label)) return g.label;
-  return fits(g.short) ? g.short : "";
+  if (!short && labelFits(g.label, g.width)) return g.label;
+  return labelFits(g.short, g.width) ? g.short : "";
 }
 
 export function Timeline(props: TimelineProps) {
@@ -321,7 +321,7 @@ export function Timeline(props: TimelineProps) {
 
   const day = useStore(playback.store, (s) => Math.floor(s.time / 86_400) * 86_400);
   const [a, b] = visible(scrollTop, size.height);
-  const segments = rulerSegments(scale);
+  const segments = rulerSegments(scale, !!props.shortYears);
   const labels: ReactNode[] = [];
   for (let i = a; i < b; i++) {
     const y = layout.ys[i]!;
