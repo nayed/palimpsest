@@ -16,7 +16,7 @@ import { ClipCard } from "../components/ClipCard";
 import { authorColor } from "../components/authorColor";
 import { CodeText } from "../components/CodeText";
 import { syntaxOf } from "../data/tone";
-import { clipAt, commitsInClip, dirOf } from "../timeline/notes";
+import { clipAt, commitsInClip, dirOf, folderText } from "../timeline/notes";
 import type { Marker, RowContent, TrackClip } from "../timeline/renderer";
 import { Timeline } from "../timeline/Timeline";
 import { LineHistoryPanel, effectiveLine, lineAuthor } from "./LinePanels";
@@ -75,7 +75,7 @@ export function moveMarkers(h: History, file: number): Marker[] {
     const t = h.commitTime(paths[k]!.commit);
     const before = paths[k - 1]!.path;
     const after = paths[k]!.path;
-    const text = dirOf(before) === dirOf(after) ? `file renamed from ${before.split("/").pop()}` : `file moves to ${dirOf(after) || "the top"}/`;
+    const text = dirOf(before) === dirOf(after) ? `file renamed from ${before.split("/").pop()}` : `file moves to ${folderText(dirOf(after))}`;
     out.push({ time: t, date: formatDate(t).split(" ").slice(1).join(" ").toUpperCase(), text });
   }
   return out;

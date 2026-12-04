@@ -17,7 +17,7 @@ import type { History } from "../data/history";
 import { useStore } from "../store/store";
 import { LAYOUT, rowsTop, type Marker, type RowContent } from "../timeline/renderer";
 import { Timeline } from "../timeline/Timeline";
-import { spanText } from "../timeline/notes";
+import { folderText, spanText } from "../timeline/notes";
 
 const MIN_ROW = 44;
 const GAP = 6;
@@ -226,8 +226,8 @@ export function OverviewView({ session }: { session: Session }) {
         m.kind === "folderBorn"
           ? `${m.folder}/ appears`
           : m.files === 1 && m.example
-            ? `${m.example.split("/").pop()} moves from ${m.from || "the top"}/ to ${m.folder}/`
-            : `files move from ${m.from || "the top"}/ to ${m.folder}/`;
+            ? `${m.example.split("/").pop()} moves from ${folderText(m.from)} to ${folderText(m.folder)}`
+            : `files move from ${folderText(m.from)} to ${folderText(m.folder)}`;
       return { time: t, date, text };
     });
   }, [h, phone]);
