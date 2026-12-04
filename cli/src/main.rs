@@ -37,7 +37,8 @@ enum Command {
     BuildData {
         /// Path to a local clone.
         repo: PathBuf,
-        /// Where to write the JSON data file.
+        /// Where to write the JSON data file. Line histories go to a `lines/`
+        /// folder beside it, replacing any folder of that name there.
         #[arg(short, long)]
         out: PathBuf,
         /// "owner/name" shown in the app. Defaults to the clone's folder name.
@@ -46,7 +47,8 @@ enum Command {
         /// Indent the JSON, for reading it.
         #[arg(long)]
         pretty: bool,
-        /// Absorb an author's stretch shorter than this many months.
+        /// Absorb an author's stretch shorter than this many clip units: months,
+        /// or weeks or two-week periods for a history under about 30 months.
         #[arg(long, default_value_t = Options::default().min_clip_months)]
         min_clip_months: i32,
     },
