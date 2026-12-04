@@ -154,7 +154,7 @@ Rules for deriving that data. All are **Decided**; the numbers are constants in 
 - **Size.** Folder size is its line count.
 - **Vendored files.** Vendored folders, lock files and generated code are flagged per file and left out of folder sizes and Overview.
 - **Bots.** An author whose name ends in `[bot]`, or whose email is a known automation address, is a bot.
-- **Release tags.** The project's own finished versions: bare `15.2.0` or `v0.16.0` tags when there are any, else the most common prefix such as `app-`; never release candidates. Each is dated by its tagger date, else its commit's, since releases are often tagged on a release branch off the first-parent history.
+- **Release tags.** The project's own finished versions: bare `15.2.0` or `v0.16.0` tags when there are any, else the most common prefix such as `app-`, or a project name written before the version such as `go` in `go1.25.4`; never release candidates or development snapshots (`rc1.0`, `dev1.2`). A release's size (major, minor, patch) is measured against the highest earlier version on its own line, so a patch to an older line stays a patch. Each is dated by its tagger date, else its commit's, since releases are often tagged on a release branch off the first-parent history.
 - **A window of history.** When only recent history was downloaded (see [Too big](#too-big-and-other-failures-07-too-big)), the first-parent walk stops where the window's commits end. The window's first commit stands for the code already there: its files are credited to a stand-in author (rank 6, named "Before Nov 2025" after the window's start), whose stretch weighs nothing in its unit and is never merged with a neighbor's, so it lasts only until someone changes the file.
 
 Reading a pasted repository happens in the Worker, in phases, each reporting progress:
@@ -181,7 +181,7 @@ Reading a pasted repository happens in the Worker, in phases, each reporting pro
 
 - The transport bar sits between the upper half and the timeline: previous commit, play or pause (yellow-green, 64 × 44), next commit, and the speed button.
 - Below it, the **legend row**: "Colored by who was writing", then a chip and name for each ranked author present, then the earlier code of a window ("Before Nov 2025") if any, Others if there are any, then Untouched.
-- Then the timeline: a ruler with one label per year, centered in its year; under it, when the repository has release tags, an 18 px **release strip**: a tick per release, longer for major ones, and as many names as fit, major releases first; the release current at the playhead is brighter. Then the rows.
+- Then the timeline: a ruler with one label per year, centered in its year, or per month when the timeline is short enough for each month to fit a label with its year (at most 36 months; phones keep years); the year then shows on the first labeled month and on each January; under it, when the repository has release tags, an 18 px **release strip**: a tick per release, longer for major ones, and as many names as fit, major releases first; the release current at the playhead is brighter. Then the rows.
 - **The playhead** is a 2 px vertical line through the ruler and every row, with an 18 × 14 handle above the ruler. In dark it is yellow-green; in light the line is ink and the handle is yellow-green with a 2 px ink outline, because yellow-green is invisible as a thin line on a light background.
 - **Everything to the right of the playhead is veiled** with `--future-veil`: the future exists, but you are not there yet.
 - Dragging anywhere on the timeline scrubs. Scrubbing holds 60 frames per second on the demo repositories.
@@ -379,7 +379,7 @@ Code has no syntax colors: color means authors. Instead, comments are drawn in `
 | Play button | 64 × 44, 6 px radius (96 × 48 on the phone) |
 | Track row, gap | 30 px, 4 px (Lines: 24 px, 3 px) |
 | Track label gutter | 168 px (Lines: 44% of the width) |
-| Ruler | 20 to 22 px tall, a tick at each year, labels centered in the year |
+| Ruler | 20 to 22 px tall, a tick at each year (or month), labels centered in it |
 | Release strip | 18 px, under the ruler |
 | Clip, lane, field, tab radius | 4 px |
 | Author chip | at least 26 × 18, 3 px radius |

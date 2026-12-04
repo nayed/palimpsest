@@ -139,7 +139,7 @@ export function About({ phone }: { phone: boolean }) {
               <span className="chip chip-untouched about-chip" aria-hidden="true" /> Hatched means nobody touched it for a
               year or more.
             </li>
-            <li>The ticks under the years are releases. Everything right of the playhead is still to come.</li>
+            <li>The ticks under the ruler are releases. Everything right of the playhead is still to come.</li>
           </ul>
 
           {!phone && (

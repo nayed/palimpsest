@@ -4,7 +4,7 @@
 //! the releases of each library (`ignore-0.4.34` beside ripgrep's `15.2.0`).
 //! Only finished versions are kept, and among those the project's own: the
 //! bare ones (`15.2.0`, `v0.16.0`) when there are any, else the most common
-//! prefix. A tag is placed at its date: the tagger's date for an annotated
+//! prefix (`app-1.2`, or a project name as in Go's `go1.25.4`). A tag is placed at its date: the tagger's date for an annotated
 //! tag, else its commit's. Releases are often tagged on a release branch, off
 //! the first-parent history, so they are not tied to a commit of it.
 

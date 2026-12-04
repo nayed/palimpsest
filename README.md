@@ -21,7 +21,7 @@ Tools like [Gource](https://gource.io) animate a repository as a tree of files. 
 - **Tracks**: one track per file, and the selected file exactly as it was at the playhead. The busiest files are shown; find any other by name (press /) to pin it.
 - **Lines**: one track per line of a file, changing color where someone rewrote it, with each line's story: who touched it, when, and the reason they gave.
 
-Release tags sit under the year ruler in every view. The playhead is shared: the date stays the same as you move between views. Every moment has its own address, so any point in any repository is a link you can share.
+Release tags sit under the ruler in every view. The playhead is shared: the date stays the same as you move between views. Every moment has its own address, so any point in any repository is a link you can share.
 
 ## In plain words
 
@@ -65,7 +65,7 @@ pnpm build                        # production build in web/dist
 ../scripts/build-demo-data.sh     # rebuild web/public/data from pinned commits
 ```
 
-The `pnpm` commands run in `web/`; the others run from anywhere in the repository.
+These run in `web/`, except `cargo test`, which runs anywhere in the repository.
 
 ### Deploying
 
