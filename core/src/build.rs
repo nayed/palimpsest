@@ -708,8 +708,13 @@ fn choose_folders(
             break;
         };
         let kids = children(Some(&biggest));
-        if (now(&biggest) as f64) < opts.descend_share * head_total.max(1) as f64 || kids.is_empty()
-        {
+        // Deeper only where most of the code is: when the folder holds most
+        // of the repository, and its subfolders most of the folder. A folder
+        // whose own files hold its code (`src/*.rs` beside a small
+        // `src/util/`) stays a row, rather than going to "everything else".
+        let share = |part: i64, whole: i64| part as f64 >= opts.descend_share * whole.max(1) as f64;
+        let in_kids: i64 = kids.iter().map(now).sum();
+        if !share(now(&biggest), head_total) || !share(in_kids, now(&biggest)) {
             break;
         }
         chosen.retain(|d| *d != biggest);

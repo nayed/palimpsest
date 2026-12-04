@@ -727,3 +727,36 @@ fn overview_rows_have_no_clips_outside_their_life() {
     assert_eq!(docs.born, day(500));
     assert!(docs.clips.from[0] >= docs.born);
 }
+
+#[test]
+fn overview_keeps_a_folder_whose_own_files_hold_its_code() {
+    // src/ holds most of the code in files of its own, beside a small
+    // src/util/: src/ stays a row rather than going to "everything else".
+    let mut fx = Fixture::new();
+    for n in ["a", "b", "c", "d", "e"] {
+        fx.write(&format!("src/{n}.rs"), &lines(200, n));
+    }
+    fx.write("src/util/x.rs", &lines(20, "x"))
+        .write("docs/guide.md", &lines(30, "g"))
+        .write("tests/t.rs", &lines(40, "t"))
+        .commit("Ann", 0, "Start");
+    let d = fx.build();
+    let rows: Vec<(&str, u32)> = d
+        .overview
+        .rows
+        .iter()
+        .map(|r| (r.label.as_str(), r.lines))
+        .collect();
+    assert_eq!(rows, [("src/", 1020), ("tests/", 40), ("docs/", 30)]);
+
+    // When the subfolders do hold most of it, the rows go one level deeper.
+    let mut fx = Fixture::new();
+    fx.write("src/main.rs", &lines(50, "m"))
+        .write("src/a/x.rs", &lines(500, "a"))
+        .write("src/b/y.rs", &lines(400, "b"))
+        .write("docs/guide.md", &lines(30, "g"))
+        .commit("Ann", 0, "Start");
+    let d = fx.build();
+    let labels: Vec<&str> = d.overview.rows.iter().map(|r| r.label.as_str()).collect();
+    assert_eq!(labels, ["src/a/", "src/b/", "docs/", "everything else"]);
+}
